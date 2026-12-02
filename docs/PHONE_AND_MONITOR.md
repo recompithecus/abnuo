@@ -6,6 +6,9 @@ and keeps the mobile shell. Every other display is a **desk** and runs the
 desktop shell. Without a built-in panel, several displays all run the desktop
 shell, as before.
 
+A user who docks the phone to work at the monitor can turn the phone's
+screen off instead: see [Monitor only](#monitor-only).
+
 ## Windows
 
 - Plugging a monitor in changes nothing on the phone.
@@ -60,6 +63,10 @@ in. Its settings change only the desk:
 - **Windows** is `layout.windowLayout`: stacking, tiling (`dwindle`) or
   scrolling. The phone always fills its panel, so the setting only reaches
   the desk.
+- **Phone screen** chooses whether the phone's panel stays on beside the
+  monitor (the default) or turns off while the monitor is connected. It is
+  `power.phoneScreenWithMonitor` in the settings document, `true` unless
+  set. See [Monitor only](#monitor-only).
 - **Wallpaper** writes the monitor's own entries in the wallpaper file:
   `outputs`, `outputAlignments` and `outputZooms`, keyed by connector. A
   wallpaper picked for the phone replaces the built-in panel's entries and
@@ -68,6 +75,34 @@ in. Its settings change only the desk:
 The phone's part of the scene is clipped to its panel, so what it draws past
 its edges, such as recents cards and apps sliding in or out, never lands on
 the monitor.
+
+## Monitor only
+
+With **Phone screen** off, a docked phone works as a computer: the monitor
+is the only screen and runs the desktop shell, and the phone's panel is off.
+
+- Connecting a monitor turns the built-in panel off, as closing a laptop's
+  lid does. The panel leaves the desktop; nothing is written to
+  `outputs.conf`, so the panel keeps its position, mode, scale and
+  rotation for later.
+- Windows on the phone move to the monitor and take desktop placement.
+- The monitor runs the desktop shell. A mobile session whose lit displays
+  are all monitors always does, also when `disabled=` turns the panel off.
+- The panel's touchscreen does nothing while the panel is off. It is never
+  moved onto the monitor.
+- The power button, idle and lock act as on the desktop: the button turns
+  the monitor off and locks. Always-on display stays dark and rotation has
+  no panel to turn.
+- Disconnecting the last monitor turns the panel on with the mobile shell.
+  Windows move to the phone and fill it; connecting the monitor again
+  brings them back to their places there.
+- A monitor that the saved preferences turn off (`disabled=`) does not turn
+  the panel off. When the preferences turn every connected display off,
+  Denial lights the monitor rather than the panel.
+- Starting Denial while docked starts with the panel off.
+
+With **Phone screen** on, the default, nothing above applies and the phone
+stays a phone beside the monitor.
 
 ## Overlays
 
