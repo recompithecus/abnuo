@@ -548,6 +548,8 @@ impl WaylandFrontend {
             #[cfg(feature = "flutter")]
             last_press_output: None,
             #[cfg(feature = "flutter")]
+            connected_panels: Vec::new(),
+            #[cfg(feature = "flutter")]
             idle_inhibitors,
             #[cfg(feature = "flutter")]
             idle_inhibition_dirty: true,

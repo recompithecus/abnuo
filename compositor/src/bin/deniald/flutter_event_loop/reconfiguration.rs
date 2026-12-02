@@ -71,6 +71,9 @@ impl Session<'_, '_> {
             outputs, selection, ..
         } = connected_outputs(drm_scanner, drm, max_outputs, output_configuration)?;
         policy_journal.record(&selection);
+        if let Some(frontend) = events.wayland.as_mut() {
+            frontend.set_connected_panels(selection.connected_panels());
+        }
         // The DPMS debounce judges connectors. A fallback output and the panels
         // under a closed lid are lit or dark by policy, so they are left out: a
         // monitor which drops its connector while asleep must not light the

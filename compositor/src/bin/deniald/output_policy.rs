@@ -105,6 +105,22 @@ pub(super) struct OutputSelection {
     pub(super) policy: OutputPolicy,
 }
 
+impl OutputSelection {
+    /// The connected built-in panels, lit or not, in name order.
+    #[cfg(feature = "flutter")]
+    pub(super) fn connected_panels(&self) -> Vec<String> {
+        let mut panels = self
+            .lit
+            .iter()
+            .chain(&self.unlit)
+            .filter(|name| is_internal_panel(name))
+            .cloned()
+            .collect::<Vec<_>>();
+        panels.sort();
+        panels
+    }
+}
+
 /// Chooses which `connected` outputs are lit.
 ///
 /// Preferred outputs are lit, except built-in panels that the lid or a

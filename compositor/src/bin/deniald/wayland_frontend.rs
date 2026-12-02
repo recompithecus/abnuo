@@ -720,6 +720,11 @@ pub(super) struct WaylandFrontend {
     /// The output under the last touch down or button press.
     #[cfg(feature = "flutter")]
     last_press_output: Option<OutputId>,
+    /// Built-in panels connected now, lit or not. A panel in this list and
+    /// missing from `outputs` is dark by the display policy, and its
+    /// touchscreen does nothing.
+    #[cfg(feature = "flutter")]
+    connected_panels: Vec<String>,
     #[cfg(feature = "flutter")]
     idle_inhibitors: IdleInhibitors,
     #[cfg(feature = "flutter")]

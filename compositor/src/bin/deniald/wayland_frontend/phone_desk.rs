@@ -125,6 +125,11 @@ impl WaylandFrontend {
         }
     }
 
+    /// Records the built-in panels connected now, after each connector scan.
+    pub(crate) fn set_connected_panels(&mut self, panels: Vec<String>) {
+        self.connected_panels = panels;
+    }
+
     /// The output that contains `point`.
     pub(super) fn output_id_at(&self, point: Point<f64, Logical>) -> Option<OutputId> {
         let point = Point::<i32, Logical>::from((point.x.floor() as i32, point.y.floor() as i32));
