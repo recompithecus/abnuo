@@ -54,6 +54,9 @@ pub(super) struct RuntimeOutputConfiguration {
     /// Transient lid position. It shapes which outputs are lit, but it is
     /// never saved with the output preferences.
     pub(super) lid_closed: bool,
+    /// `power.phoneScreenWithMonitor` from the settings document. Like the
+    /// lid, it shapes which outputs are lit and is never saved here.
+    pub(super) phone_screen_with_monitor: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -98,6 +101,15 @@ impl RuntimeOutputConfiguration {
             vrr_outputs: options.vrr_outputs.clone(),
             disabled_outputs: options.disabled_outputs.clone(),
             lid_closed: false,
+            phone_screen_with_monitor: true,
+        }
+    }
+
+    /// What can turn the built-in panels off right now.
+    pub(super) fn panel_cover(&self) -> output_policy::PanelCover {
+        output_policy::PanelCover {
+            lid_closed: self.lid_closed,
+            phone_screen_with_monitor: self.phone_screen_with_monitor,
         }
     }
 
@@ -223,7 +235,7 @@ pub(super) fn configured_outputs(
     let selection = output_policy::select_outputs(
         named.iter().map(|(name, _)| name.as_str()),
         &configuration.disabled_outputs,
-        configuration.lid_closed,
+        configuration.panel_cover(),
     );
     let connected = named
         .iter()
@@ -810,8 +822,9 @@ pub(super) fn configuration_from_output_request(
         }
     }
     // Settings shows a fallback output as on and a panel under the closed lid
-    // as off. Changing only the preferences this layout needs keeps such an
-    // output's saved preference when the user leaves it untouched.
+    // or beside a monitor as off. Changing only the preferences this layout
+    // needs keeps such an output's saved preference when the user leaves it
+    // untouched.
     let names = connectors
         .iter()
         .map(|connector| connector_name(&connector.info))
@@ -819,7 +832,7 @@ pub(super) fn configuration_from_output_request(
     staged.disabled_outputs = output_policy::reconcile_disabled_outputs(
         &names.iter().map(String::as_str).collect::<Vec<_>>(),
         &current.disabled_outputs,
-        current.lid_closed,
+        current.panel_cover(),
         |name| requested_by_name[name].enabled,
     );
     Ok((staged, power))
@@ -1090,6 +1103,7 @@ mod tests {
             vrr_outputs: BTreeSet::new(),
             disabled_outputs: BTreeSet::new(),
             lid_closed: false,
+            phone_screen_with_monitor: true,
         };
         // The native frozen offset applies to internal panels, including a
         // panel that reconnects later; never rotate an external monitor.

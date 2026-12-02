@@ -232,7 +232,17 @@ pub(super) fn synchronize_power_button(scanouts: &[Scanout], events: &mut Runtim
     {
         return;
     }
-    let action = events.idle_policy.power_button_action();
+    #[cfg(feature = "flutter")]
+    let phone_panel_unlit = events
+        .wayland
+        .as_ref()
+        .is_some_and(wayland_frontend::WaylandFrontend::phone_panel_unlit);
+    #[cfg(not(feature = "flutter"))]
+    let phone_panel_unlit = false;
+    let action = power_button_action(
+        events.idle_policy.power_button_action(),
+        mobile || phone_panel_unlit,
+    );
     if action != idle_policy::PowerButtonAction::Dpms {
         if events
             .system_controls
@@ -247,6 +257,25 @@ pub(super) fn synchronize_power_button(scanouts: &[Scanout], events: &mut Runtim
     }
     toggle_screen(scanouts, events);
     info!("power button requested compositor-owned display power toggle");
+}
+
+/// What the power button does. When the phone owns the button
+/// (`phone_owns_button`: in the mobile shell, and while the phone's own panel
+/// is dark and the monitor beside it shows the desktop) it turns the screen
+/// off and on, and never powers the phone off or suspends it. Anywhere else
+/// it does what the user chose. The mobile shell also sets this in the idle
+/// policy; deciding at the press as well keeps a phone safe when the policy
+/// arrives before the shell's presentation, as it can when the shell restarts
+/// for a new topology.
+fn power_button_action(
+    chosen: idle_policy::PowerButtonAction,
+    phone_owns_button: bool,
+) -> idle_policy::PowerButtonAction {
+    if phone_owns_button {
+        idle_policy::PowerButtonAction::Dpms
+    } else {
+        chosen
+    }
 }
 
 /// Whether the screen the power button turns off is lit. An output lit only

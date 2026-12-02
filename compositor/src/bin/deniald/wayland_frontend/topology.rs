@@ -458,6 +458,20 @@ impl WaylandFrontend {
                     .expect("managed window has no stable id")
                     .restore_geometry = Some(restore);
             }
+            // The desktop place a phone window gets back moves with the
+            // outputs as well. When the phone's panel leaves for a monitor,
+            // that place then lies on the monitor, not on the dark panel.
+            #[cfg(feature = "flutter")]
+            if let Some((intent, _)) = self
+                .window_record_for_surface_mut(&surface_id)
+                .and_then(|record| record.mobile_restore.as_mut())
+            {
+                intent.target = migrate_window_geometry(
+                    intent.target,
+                    &old_output_geometries,
+                    &new_output_geometries,
+                );
+            }
 
             let target = if record.fullscreen || record.maximized {
                 let previous_output =

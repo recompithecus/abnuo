@@ -85,20 +85,30 @@ is the only screen and runs the desktop shell, and the phone's panel is off.
   lid does. The panel leaves the desktop; nothing is written to
   `outputs.conf`, so the panel keeps its position, mode, scale and
   rotation for later.
-- Windows on the phone move to the monitor and take desktop placement.
+- Windows on the phone move to the monitor and take desktop placement. The
+  ones that were showing on the phone arrive minimized there, as the
+  windows showing on any display that leaves do.
 - The monitor runs the desktop shell. A mobile session whose lit displays
   are all monitors always does, also when `disabled=` turns the panel off.
 - The panel's touchscreen does nothing while the panel is off. It is never
   moved onto the monitor.
-- The power button, idle and lock act as on the desktop: the button turns
-  the monitor off and locks. Always-on display stays dark and rotation has
-  no panel to turn.
+- Idle and lock act as on the desktop. The power button acts as on the
+  phone: it turns the monitor off and locks, and never powers off or
+  suspends. Always-on display stays dark and rotation has no panel to turn.
 - Disconnecting the last monitor turns the panel on with the mobile shell.
-  Windows move to the phone and fill it; connecting the monitor again
-  brings them back to their places there.
+  Windows move to the phone and fill it. Connecting the monitor again moves
+  them back to the monitor with their desktop size, but not always to their
+  places: a window that did not fit on the phone's panel where it was comes
+  back nearer the monitor's top left corner.
 - A monitor that the saved preferences turn off (`disabled=`) does not turn
   the panel off. When the preferences turn every connected display off,
   Denial lights the monitor rather than the panel.
+- A monitor that is asleep, off by the power button or the display timeout,
+  can drop its connection, and an unplugged monitor that was asleep looks
+  the same. The panel then stays dark until something wakes the session,
+  such as the power button, a key or the mouse, and lights a few seconds
+  later if the monitor does not come back. Touching the dark panel does not
+  wake it.
 - Starting Denial while docked starts with the panel off.
 
 With **Phone screen** on, the default, nothing above applies and the phone
