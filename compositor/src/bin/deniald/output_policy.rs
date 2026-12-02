@@ -29,6 +29,21 @@ pub(super) fn covers_internal_panels(name: &str) -> bool {
     !is_internal_panel(name)
 }
 
+/// Whether the built-in panel `name`, unlit until now, waits before it lights
+/// in a topology that no longer shows a monitor. With the phone's screen kept
+/// off beside a monitor, the panel lights only because the monitor's
+/// connector went away, and a monitor the user turned off may drop its
+/// connector while it sleeps. The panel then waits, as the monitor does,
+/// until the monitor wakes or its removal is final.
+#[cfg(feature = "flutter")]
+pub(super) fn panel_waits_for_monitor_removal(
+    name: &str,
+    phone_screen_with_monitor: bool,
+    lit: bool,
+) -> bool {
+    !phone_screen_with_monitor && is_internal_panel(name) && !lit
+}
+
 /// The transient state that can turn the built-in panels off.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) struct PanelCover {
@@ -586,5 +601,14 @@ mod tests {
         for name in ["DSI-1", "eDP-1", "LVDS-1"] {
             assert!(!covers_internal_panels(name), "{name}");
         }
+    }
+
+    #[cfg(feature = "flutter")]
+    #[test]
+    fn only_a_dark_panel_beside_a_monitor_waits_for_the_monitor_to_leave() {
+        assert!(panel_waits_for_monitor_removal("DSI-1", false, false));
+        assert!(!panel_waits_for_monitor_removal("DSI-1", false, true));
+        assert!(!panel_waits_for_monitor_removal("DSI-1", true, false));
+        assert!(!panel_waits_for_monitor_removal("DP-1", false, false));
     }
 }

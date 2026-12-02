@@ -99,6 +99,12 @@ is the only screen and runs the desktop shell, and the phone's panel is off.
 - A monitor that the saved preferences turn off (`disabled=`) does not turn
   the panel off. When the preferences turn every connected display off,
   Denial lights the monitor rather than the panel.
+- A monitor that is asleep, off by the power button or the display timeout,
+  can drop its connection, and an unplugged monitor that was asleep looks
+  the same. The panel then stays dark until something wakes the session,
+  such as the power button, a key or the mouse, and lights a few seconds
+  later if the monitor does not come back. Touching the dark panel does not
+  wake it.
 - Starting Denial while docked starts with the panel off.
 
 With **Phone screen** on, the default, nothing above applies and the phone
