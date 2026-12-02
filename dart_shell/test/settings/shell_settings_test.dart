@@ -129,6 +129,35 @@ void main() {
     });
   });
 
+  test('the phone screen beside a monitor defaults on and round-trips', () {
+    expect(const ShellSettings().power.phoneScreenWithMonitor, isTrue);
+    expect(
+      ShellSettings.fromJson(<String, dynamic>{
+        'power': <String, dynamic>{'phoneScreenWithMonitor': 'off'},
+      }).power.phoneScreenWithMonitor,
+      isTrue,
+    );
+
+    const previous = ShellSettings();
+    final next = previous.copyWith(
+      power: previous.power.copyWith(phoneScreenWithMonitor: false),
+    );
+    expect(next, isNot(previous));
+    expect(next.power.hashCode, isNot(previous.power.hashCode));
+    expect(ShellSettings.fromJson(next.toJson()), next);
+    expect(next.differenceFrom(previous), <String, Object?>{
+      'power': <String, Object?>{'phoneScreenWithMonitor': false},
+    });
+    // Saving another power setting keeps the user's choice.
+    final later = next.copyWith(
+      power: next.power.copyWith(idleLockEnabled: false),
+    );
+    expect(later.power.phoneScreenWithMonitor, isFalse);
+    expect(later.differenceFrom(next), <String, Object?>{
+      'power': <String, Object?>{'idleLockEnabled': false},
+    });
+  });
+
   test('malformed settings fail safe and bounded values are clamped', () {
     final settings = ShellSettings.fromJson(<String, dynamic>{
       'version': 999,
