@@ -942,6 +942,19 @@ impl SettingsManager {
             .unwrap_or(false)
     }
 
+    /// The phone's built-in panel stays on beside a connected monitor
+    /// (`power.phoneScreenWithMonitor`). Off, the monitor covers the panel as
+    /// a closed lid does. On by default, and anything but `false` counts as
+    /// on, so a damaged value never turns a phone's screen off.
+    pub(super) fn phone_screen_with_monitor(&self) -> bool {
+        self.document
+            .get("power")
+            .and_then(Value::as_object)
+            .and_then(|power| power.get("phoneScreenWithMonitor"))
+            .and_then(Value::as_bool)
+            .unwrap_or(true)
+    }
+
     fn lock_screen_flag(&self, key: &str) -> bool {
         self.document
             .get("lockScreen")

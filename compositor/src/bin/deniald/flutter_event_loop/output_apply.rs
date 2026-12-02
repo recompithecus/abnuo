@@ -690,6 +690,40 @@ impl Session<'_, '_> {
         events.topology_dirty = true;
     }
 
+    /// Lets the display policy follow `power.phoneScreenWithMonitor` after
+    /// any settings commit: from the shell, Settings or an edit of the file.
+    /// As for the lid, a topology rescan then lights or turns off the
+    /// built-in panels, and nothing changes without a monitor.
+    pub(super) fn apply_phone_screen_setting(&mut self) {
+        let Self {
+            output_configuration,
+            active_output_confirmation,
+            events,
+            ..
+        } = self;
+        let Some(wanted) = events
+            .wayland
+            .as_ref()
+            .map(|frontend| frontend.settings.phone_screen_with_monitor())
+        else {
+            return;
+        };
+        if wanted == output_configuration.phone_screen_with_monitor {
+            return;
+        }
+        output_configuration.phone_screen_with_monitor = wanted;
+        // A rollback restores the user's output configuration, not an older
+        // value of this setting.
+        if let Some(pending) = active_output_confirmation.as_mut() {
+            pending.rollback_configuration.phone_screen_with_monitor = wanted;
+        }
+        info!(
+            phone_screen_with_monitor = wanted,
+            "the phone screen setting changed"
+        );
+        events.topology_dirty = true;
+    }
+
     pub(super) fn expire_output_confirmation(&mut self, now: Instant) {
         let Self {
             active_output_confirmation: active_confirmation,

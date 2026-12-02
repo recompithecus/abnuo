@@ -169,6 +169,9 @@ pub(super) fn run(options: Options) -> Result<(), Box<dyn Error>> {
             output_configuration.sensor_rotation = rotation;
         }
         settings.current_sensor_rotation = output_configuration.sensor_rotation;
+        // The first topology already turns the phone's screen off beside a
+        // monitor, so a session started while docked never lights it.
+        output_configuration.phone_screen_with_monitor = settings.phone_screen_with_monitor();
     }
     let mut shortcuts = options.wayland.then(ShortcutManager::load).transpose()?;
     if let Some(settings) = settings.as_mut()
