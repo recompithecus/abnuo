@@ -313,6 +313,9 @@ impl WaylandFrontend {
         let libinput = init_libinput(event_loop, session.clone(), seat_name)?;
         #[cfg(feature = "flutter")]
         let input_rescan = super::input_hotplug::init(event_loop, &session)?;
+        #[cfg(feature = "flutter")]
+        let mobile_profile =
+            denial_core::environment::var("DENIAL_SHELL_PROFILE").as_deref() == Ok("mobile");
         let mut frontend = Self {
             output_metadata_device: display_device,
             start_time: Instant::now(),
@@ -543,8 +546,9 @@ impl WaylandFrontend {
             #[cfg(feature = "flutter")]
             pets: Default::default(),
             #[cfg(feature = "flutter")]
-            mobile_shell: denial_core::environment::var("DENIAL_SHELL_PROFILE").as_deref()
-                == Ok("mobile"),
+            mobile_shell: mobile_profile,
+            #[cfg(feature = "flutter")]
+            mobile_profile,
             #[cfg(feature = "flutter")]
             last_press_output: None,
             #[cfg(feature = "flutter")]

@@ -125,6 +125,17 @@ impl WaylandFrontend {
         }
     }
 
+    /// Whether this phone's built-in panels are connected and all dark by
+    /// the display policy: beside a monitor with the phone's screen off,
+    /// under a closed lid, or by `disabled=`.
+    pub(crate) fn phone_panel_unlit(&self) -> bool {
+        super::super::output_policy::phone_panel_unlit(
+            self.mobile_profile,
+            &self.connected_panels,
+            self.outputs.iter().map(|output| output.connector.as_str()),
+        )
+    }
+
     /// Records the built-in panels connected now, after each connector scan.
     pub(crate) fn set_connected_panels(&mut self, panels: Vec<String>) {
         self.connected_panels = panels;

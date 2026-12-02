@@ -90,9 +90,9 @@ is the only screen and runs the desktop shell, and the phone's panel is off.
   are all monitors always does, also when `disabled=` turns the panel off.
 - The panel's touchscreen does nothing while the panel is off. It is never
   moved onto the monitor.
-- The power button, idle and lock act as on the desktop: the button turns
-  the monitor off and locks. Always-on display stays dark and rotation has
-  no panel to turn.
+- Idle and lock act as on the desktop. The power button acts as on the
+  phone: it turns the monitor off and locks, and never powers off or
+  suspends. Always-on display stays dark and rotation has no panel to turn.
 - Disconnecting the last monitor turns the panel on with the mobile shell.
   Windows move to the phone and fill it; connecting the monitor again
   brings them back to their places there.

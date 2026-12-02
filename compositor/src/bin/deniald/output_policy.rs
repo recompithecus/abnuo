@@ -44,6 +44,18 @@ pub(super) fn panel_waits_for_monitor_removal(
     !phone_screen_with_monitor && is_internal_panel(name) && !lit
 }
 
+/// Whether a session that started with the mobile shell has built-in panels
+/// connected and none of them among the `lit` outputs. Its built-in panels
+/// are then dark by this policy, though the machine is still a phone.
+#[cfg(feature = "flutter")]
+pub(super) fn phone_panel_unlit<'a>(
+    mobile_profile: bool,
+    connected_panels: &[String],
+    lit: impl IntoIterator<Item = &'a str>,
+) -> bool {
+    mobile_profile && !connected_panels.is_empty() && !lit.into_iter().any(is_internal_panel)
+}
+
 /// The transient state that can turn the built-in panels off.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) struct PanelCover {
