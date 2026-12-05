@@ -166,6 +166,77 @@ pub(super) fn touch_output_for_device<'a>(
         })
 }
 
+/// Whether `device` is the touchscreen of a built-in panel that is connected
+/// but dark: covered by the lid or a monitor, or turned off by `disabled=`.
+/// Its contacts are dropped, never moved onto another output, because the
+/// user cannot see where they would land.
+#[cfg(feature = "flutter")]
+pub(super) fn touchscreen_on_dark_panel(
+    frontend: &WaylandFrontend,
+    device: &LibinputDevice,
+) -> bool {
+    touch_on_dark_panel(
+        device.output_name().as_deref(),
+        || built_in_touchscreen(device),
+        &frontend.connected_panels,
+        |name| {
+            frontend
+                .outputs
+                .iter()
+                .any(|output| output.connector == name)
+        },
+    )
+}
+
+/// The decision behind [`touchscreen_on_dark_panel`]. An explicit output
+/// binding says which output a touchscreen belongs to. Without one, a
+/// touchscreen that cannot be unplugged belongs to the built-in panels, and
+/// is dark while panels are connected and none is lit. A USB touch monitor
+/// without a binding keeps following the first output.
+#[cfg(feature = "flutter")]
+fn touch_on_dark_panel(
+    binding: Option<&str>,
+    built_in: impl FnOnce() -> bool,
+    connected_panels: &[String],
+    lit: impl Fn(&str) -> bool,
+) -> bool {
+    if let Some(output) = binding {
+        return super::super::output_policy::is_internal_panel(output)
+            && connected_panels.iter().any(|panel| panel == output)
+            && !lit(output);
+    }
+    !connected_panels.is_empty() && !connected_panels.iter().any(|panel| lit(panel)) && built_in()
+}
+
+/// Whether a touchscreen is part of the machine, judged by the kernel's
+/// input bus. libinput only reports the bus from 1.26 on, so this reads the
+/// input device's `id/bustype` through udev.
+#[cfg(feature = "flutter")]
+fn built_in_touchscreen(device: &LibinputDevice) -> bool {
+    // SAFETY: this device came from the same udev-backed libinput context used
+    // to construct the event source, as required by input::Device::udev_device.
+    let Some(event_node) = (unsafe { device.udev_device() }) else {
+        return false;
+    };
+    event_node
+        .parent()
+        .and_then(|input| {
+            let bus = input.attribute_value("id/bustype")?.to_str()?;
+            u16::from_str_radix(bus.trim(), 16).ok()
+        })
+        .is_some_and(built_in_input_bus)
+}
+
+/// Every bus but USB, Bluetooth and the virtual (uinput) bus: those carry
+/// devices the user plugs in or software makes, not a panel's touchscreen.
+#[cfg(feature = "flutter")]
+fn built_in_input_bus(bus: u16) -> bool {
+    const BUS_USB: u16 = 0x03;
+    const BUS_BLUETOOTH: u16 = 0x05;
+    const BUS_VIRTUAL: u16 = 0x06;
+    !matches!(bus, BUS_USB | BUS_BLUETOOTH | BUS_VIRTUAL)
+}
+
 fn touch_device_mapping(
     frontend: &WaylandFrontend,
     device: &LibinputDevice,
@@ -207,6 +278,62 @@ fn project_touch_position(
         (top + y * f64::from(bounds.size.h))
             .clamp(top, (top + f64::from(bounds.size.h)).next_down()),
     ))
+}
+
+#[cfg(all(test, feature = "flutter"))]
+mod dark_panel_touch_tests {
+    use super::*;
+
+    /// Whether a touchscreen with `binding`, built in or not, is dark while
+    /// `connected` panels are connected and `lit` outputs are lit.
+    fn dark(binding: Option<&str>, built_in: bool, connected: &[&str], lit: &[&str]) -> bool {
+        let connected = connected
+            .iter()
+            .map(|name| (*name).to_owned())
+            .collect::<Vec<_>>();
+        touch_on_dark_panel(binding, || built_in, &connected, |name| lit.contains(&name))
+    }
+
+    #[test]
+    fn an_unbound_built_in_touchscreen_is_dark_while_no_panel_is_lit() {
+        assert!(dark(None, true, &["DSI-1"], &["DP-1"]));
+        assert!(!dark(None, true, &["DSI-1"], &["DSI-1", "DP-1"]));
+    }
+
+    #[test]
+    fn a_removable_touchscreen_without_a_binding_keeps_following_the_first_output() {
+        assert!(!dark(None, false, &["DSI-1"], &["DP-1"]));
+    }
+
+    #[test]
+    fn a_built_in_touchscreen_without_a_built_in_panel_keeps_working() {
+        // A touchscreen on a panel Denial does not call built in, such as a
+        // parallel `DPI-1` panel, still follows the first output.
+        assert!(!dark(None, true, &[], &["DPI-1"]));
+    }
+
+    #[test]
+    fn an_output_binding_decides_which_panel_a_touchscreen_belongs_to() {
+        let connected = ["DSI-1", "DSI-2"];
+        let lit = ["DSI-2", "DP-1"];
+        assert!(dark(Some("DSI-1"), false, &connected, &lit));
+        assert!(!dark(Some("DSI-2"), true, &connected, &lit));
+        // A touch monitor bound to its own output is never a panel's.
+        assert!(!dark(Some("DP-1"), true, &connected, &lit));
+        // A binding to a panel that is not connected changes nothing.
+        assert!(!dark(Some("eDP-1"), true, &connected, &lit));
+    }
+
+    #[test]
+    fn only_removable_and_virtual_buses_are_not_built_in() {
+        for bus in [0x03, 0x05, 0x06] {
+            assert!(!built_in_input_bus(bus), "{bus:#x}");
+        }
+        // I2C, host, SPI and RMI touch controllers.
+        for bus in [0x18, 0x19, 0x1c, 0x1d] {
+            assert!(built_in_input_bus(bus), "{bus:#x}");
+        }
+    }
 }
 
 #[cfg(test)]
@@ -2051,17 +2178,21 @@ fn process_input_event(
             _ => None,
         };
         if let Some((device, touch)) = touch {
-            let powered = state
-                .wayland
-                .as_ref()
-                .and_then(|frontend| touch_output_for_device(frontend, &device))
-                .is_none_or(|output| {
-                    state
-                        .output_power_requests
-                        .get(&output.id)
-                        .copied()
-                        .unwrap_or(output.powered)
-                });
+            let frontend = state.wayland.as_ref();
+            // A dark panel's touchscreen is off with it, as a sleeping
+            // display's is, even though another output is lit and powered.
+            let on_dark_panel =
+                frontend.is_some_and(|frontend| touchscreen_on_dark_panel(frontend, &device));
+            let powered = !on_dark_panel
+                && frontend
+                    .and_then(|frontend| touch_output_for_device(frontend, &device))
+                    .is_none_or(|output| {
+                        state
+                            .output_power_requests
+                            .get(&output.id)
+                            .copied()
+                            .unwrap_or(output.powered)
+                    });
             // The root fingerprint listener has its own read-only evdev stream.
             // Only its bounded presentation or an explicit wake gesture/button
             // may wake this panel; raw DOWN/MOTION must not expose the lock UI.

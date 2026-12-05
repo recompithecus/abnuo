@@ -71,15 +71,29 @@ impl Session<'_, '_> {
             outputs, selection, ..
         } = connected_outputs(drm_scanner, drm, max_outputs, output_configuration)?;
         policy_journal.record(&selection);
+        if let Some(frontend) = events.wayland.as_mut() {
+            frontend.set_connected_panels(selection.connected_panels());
+        }
         // The DPMS debounce judges connectors. A fallback output and the panels
         // under a closed lid are lit or dark by policy, so they are left out: a
         // monitor which drops its connector while asleep must not light the
         // fallback in its place, and closing the lid needs no debounce.
         let connector_decided = |name: &str| !selection.policy.overrides(name);
+        // While the phone's screen stays off beside a monitor, a dark panel
+        // lights only because the monitor's connector went away. A sleeping
+        // monitor may drop its connector, so the panel waits with the rest of
+        // the change until the debounce decides that the monitor has left.
+        let uncovered_panel = |name: &str| {
+            output_policy::panel_waits_for_monitor_removal(
+                name,
+                output_configuration.phone_screen_with_monitor,
+                scanouts.iter().any(|scanout| scanout.output.name == name),
+            )
+        };
         let observed_output_changed = output_properties_changed(
             outputs
                 .iter()
-                .filter(|output| connector_decided(&output.name)),
+                .filter(|output| connector_decided(&output.name) && !uncovered_panel(&output.name)),
             scanouts,
         );
         let dpms_debounce_bypassed = scanout_rebased
@@ -103,7 +117,9 @@ impl Session<'_, '_> {
                     .map(|scanout| scanout.output.id),
                 outputs
                     .iter()
-                    .filter(|output| connector_decided(&output.name))
+                    .filter(|output| {
+                        connector_decided(&output.name) && !uncovered_panel(&output.name)
+                    })
                     .map(|output| output.id),
             )
         };
