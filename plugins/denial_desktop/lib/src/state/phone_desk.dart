@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:denial_flutter_sdk/models.dart';
+import 'package:denial_flutter_sdk/platform.dart';
 import 'package:denial_flutter_sdk/state.dart';
 
 import 'reference_shell_presentation.dart';
@@ -152,6 +155,158 @@ final phoneDeskProvider = Provider<PhoneDeskLayout?>((ref) {
     desks: List<DisplayOutput>.unmodifiable(desks),
   );
 });
+
+/// Whether a display layout of [outputs] shows the desktop whatever
+/// presentation the user selected, when no phone shares the session with a
+/// desk. Several outputs run the desktop shell on all of them.
+///
+/// A layout that shows monitors alone does too, but only on a machine with a
+/// built-in panel ([builtInPanelConnected]): the panel is connected and the
+/// layout leaves it out, so it is dark, whatever keeps it dark (the phone
+/// screen setting beside a monitor, the closed lid or the saved display
+/// preferences). A machine without a built-in panel, such as a virtual
+/// machine or a tablet whose panel is not a `DSI-`, `eDP-` or `LVDS-`
+/// connector, keeps the presentation the user selected.
+bool layoutForcesDesktop(
+  List<DisplayOutput> outputs, {
+  required bool builtInPanelConnected,
+}) =>
+    outputs.length > 1 ||
+    (builtInPanelConnected && _showsMonitorsAlone(outputs));
+
+/// Whether [outputs] show something, and none of it on a built-in panel.
+bool _showsMonitorsAlone(List<DisplayOutput> outputs) {
+  final shown = outputs.where((output) => !output.inputOnly);
+  return shown.isNotEmpty &&
+      !shown.any((output) => isInternalPanel(output.name));
+}
+
+/// Whether the output-control snapshot lists a connected built-in panel.
+///
+/// Only `connected` counts here: whether the panel is lit comes from the
+/// display layout, which is current, while a snapshot read just after a
+/// topology change can still show the panel enabled. A connector stays
+/// connected across those changes.
+bool connectsBuiltInPanel(DenialOutputConfiguration configuration) =>
+    configuration.outputs.any(
+      (output) => output.connected && isInternalPanel(output.name),
+    );
+
+/// Whether a built-in panel is connected, from the output-control snapshot
+/// (`outputs.get`, [connectsBuiltInPanel]). False until a read succeeds, as
+/// while it loads or while the control socket is unavailable.
+///
+/// [desktopForcedProvider] first watches it when the layout shows a single
+/// monitor. From then on it keeps its last answer for the session, since a
+/// built-in panel does not come and go, and reads the snapshot again
+/// whenever the display topology changes. A failed read is retried a few
+/// times with growing delays; after the last one the failure is logged once
+/// and the next topology change reads again.
+final builtInPanelConnectedProvider =
+    NotifierProvider<BuiltInPanelConnection, bool>(BuiltInPanelConnection.new);
+
+class BuiltInPanelConnection extends Notifier<bool> {
+  static const List<Duration> _retryDelays = <Duration>[
+    Duration(milliseconds: 250),
+    Duration(milliseconds: 500),
+    Duration(seconds: 1),
+    Duration(seconds: 2),
+    Duration(seconds: 4),
+  ];
+
+  int _generation = 0;
+  int _failures = 0;
+  bool _failureLogged = false;
+  Timer? _retry;
+
+  @override
+  bool build() {
+    final bridge = ref.watch(denialBridgeProvider);
+    final generation = ++_generation;
+    ref.onDispose(() {
+      _generation += 1;
+      _retry?.cancel();
+      _retry = null;
+    });
+    ref.listen(
+      displayLayoutProvider.select((layout) => layout?.epoch),
+      (_, _) => unawaited(_read(bridge, generation, retried: false)),
+    );
+    scheduleMicrotask(
+      () => unawaited(_read(bridge, generation, retried: false)),
+    );
+    return false;
+  }
+
+  Future<void> _read(
+    DenialBridge bridge,
+    int generation, {
+    required bool retried,
+  }) async {
+    if (generation != _generation) return;
+    _retry?.cancel();
+    _retry = null;
+    if (!retried) _failures = 0;
+    try {
+      final configuration = await bridge.readOutputConfiguration();
+      if (generation != _generation) return;
+      _failures = 0;
+      state = connectsBuiltInPanel(configuration);
+    } on Object catch (error) {
+      if (generation != _generation) return;
+      if (_failures >= _retryDelays.length) {
+        if (!_failureLogged) {
+          _failureLogged = true;
+          debugPrint(
+            'Denial could not read the outputs to find a built-in panel: '
+            '$error',
+          );
+        }
+        return;
+      }
+      final delay = _retryDelays[_failures];
+      _failures += 1;
+      _retry = Timer(delay, () {
+        _retry = null;
+        unawaited(_read(bridge, generation, retried: true));
+      });
+    }
+  }
+}
+
+/// Whether the session shows the desktop whatever presentation the user
+/// selected ([layoutForcesDesktop]). It reads the output-control snapshot
+/// only for a layout that shows a single monitor, so every other session
+/// decides from its layout alone.
+final desktopForcedProvider = Provider<bool>((ref) {
+  if (ref.watch(phoneDeskProvider) != null) return false;
+  final outputs =
+      ref.watch(displayLayoutProvider)?.outputs ?? const <DisplayOutput>[];
+  if (outputs.length > 1) return true;
+  if (!_showsMonitorsAlone(outputs)) return false;
+  return layoutForcesDesktop(
+    outputs,
+    builtInPanelConnected: ref.watch(builtInPanelConnectedProvider),
+  );
+});
+
+/// The presentation the shell shows: the selected one, unless the display
+/// layout forces the desktop. Code that acts on the presentation on screen
+/// reads this; the presentation switch reads and sets the selection.
+final effectiveShellPresentationProvider = Provider<ReferenceShellProfile>((
+  ref,
+) {
+  if (ref.watch(desktopForcedProvider)) return ReferenceShellProfile.desktop;
+  return ref.watch(referenceShellPresentationProvider);
+});
+
+/// Whether the mobile and desktop presentation switch shows for a part of
+/// the shell laid out in [layout]. It shows on a single output, unless the
+/// layout forces the desktop, where the switch would change nothing.
+bool offersPresentationSwitch({
+  required bool desktopForced,
+  required DisplayLayout? layout,
+}) => !desktopForced && (layout?.outputs.length ?? 0) <= 1;
 
 /// Which part of the shell a widget belongs to.
 enum ShellPart {

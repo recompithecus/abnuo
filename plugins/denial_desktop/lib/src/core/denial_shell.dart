@@ -1,6 +1,5 @@
 import 'package:denial_desktop/src/state/reference_shell_controller.dart';
 import 'package:denial_desktop/src/state/reference_shell_profile.dart';
-import 'package:denial_desktop/src/state/reference_shell_presentation.dart';
 
 import 'package:denial_flutter_sdk/popups.dart';
 import 'package:denial_flutter_sdk/surfaces.dart';
@@ -78,18 +77,14 @@ class DenialShell extends ConsumerWidget {
     final profile = ref.watch(referenceShellProfileProvider);
     final displayLayout = ref.watch(displayLayoutProvider);
     // A phone with a monitor keeps the mobile shell on its panel and runs the
-    // desktop shell on the monitor. Several outputs without a built-in panel
-    // run the desktop shell on all of them.
+    // desktop shell on the monitor. Several outputs without a built-in panel,
+    // or monitors alone, run the desktop shell on all of them.
     final split = ref.watch(phoneDeskProvider);
-    final forceDesktop =
-        split == null && (displayLayout?.outputs.length ?? 0) > 1;
+    final forceDesktop = ref.watch(desktopForcedProvider);
     final effectiveProfile = forceDesktop
         ? ReferenceShellProfile.desktop
         : profile;
-    final selectedPresentation = ref.watch(referenceShellPresentationProvider);
-    final effectivePresentation = forceDesktop
-        ? ReferenceShellProfile.desktop
-        : selectedPresentation;
+    final effectivePresentation = ref.watch(effectiveShellPresentationProvider);
     final presentation = ref.watch(
       shellSettingsProvider.select(
         (settings) => (
