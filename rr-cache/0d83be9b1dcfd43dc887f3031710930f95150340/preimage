@@ -1,0 +1,112 @@
+{
+  "nodes": {
+    "denialApps": {
+      "flake": false,
+      "locked": {
+<<<<<<<
+        "lastModified": 1796225721,
+        "narHash": "sha256-gTOsLE7exDHaJCLIvUX6Dan5aVwn63cMihs4l+a9z4I=",
+        "owner": "recompithecus",
+        "repo": "nutus",
+        "rev": "6789db3d7d3ad47731d2528f9e5e90b01482b373",
+        "type": "github"
+      },
+      "original": {
+        "owner": "recompithecus",
+        "repo": "nutus",
+        "rev": "6789db3d7d3ad47731d2528f9e5e90b01482b373",
+=======
+        "lastModified": 1796519251,
+        "narHash": "sha256-bKT75rg6SoLuXZwQeaPy8zyb5XnboeFqX02TgzICJBU=",
+        "owner": "denialwm",
+        "repo": "denial-apps",
+        "rev": "8239449fee36432042458e1f82a306ced99994bc",
+        "type": "github"
+      },
+      "original": {
+        "owner": "denialwm",
+        "repo": "denial-apps",
+        "rev": "8239449fee36432042458e1f82a306ced99994bc",
+>>>>>>>
+        "type": "github"
+      }
+    },
+    "denialPlugins": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1790795186,
+        "narHash": "sha256-nidfJBJvh/r60vhYDytNumZQyLAiIyCf+QB0ECiBV60=",
+        "owner": "denialwm",
+        "repo": "denial-plugins",
+        "rev": "4b7adf998852b09b9a91c1cfab48be58debf2e80",
+        "type": "github"
+      },
+      "original": {
+        "owner": "denialwm",
+        "repo": "denial-plugins",
+        "rev": "4b7adf998852b09b9a91c1cfab48be58debf2e80",
+        "type": "github"
+      }
+    },
+    "gpuiTouch": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796519251,
+        "narHash": "sha256-4y4pEHB4sCK95B0jDKKnah2kkMdb45VfItumIONrsS8=",
+        "owner": "denialwm",
+        "repo": "gpui-touch",
+        "rev": "a7c2be83b779af7c6213243820df0a3feb78cdaf",
+        "type": "github"
+      },
+      "original": {
+        "owner": "denialwm",
+        "repo": "gpui-touch",
+        "rev": "a7c2be83b779af7c6213243820df0a3feb78cdaf",
+        "type": "github"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1789542786,
+        "narHash": "sha256-ajQuqcxnj6RYnwCjA/9FTCnrdR2+BDzstE8UembXf60=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "4c7870105e7f1fdf9c48688c8d7efc21abf0688a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-26.05",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgsUnstable": {
+      "locked": {
+        "lastModified": 1790689126,
+        "narHash": "sha256-ilerN1WLSvF+HMjziC/Wv99J5y02maDH+6hZPwsORKg=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "b4fd65b198c599cbe814fcb9f42d25d021595ec9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "denialApps": "denialApps",
+        "denialPlugins": "denialPlugins",
+        "gpuiTouch": "gpuiTouch",
+        "nixpkgs": "nixpkgs",
+        "nixpkgsUnstable": "nixpkgsUnstable"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}
