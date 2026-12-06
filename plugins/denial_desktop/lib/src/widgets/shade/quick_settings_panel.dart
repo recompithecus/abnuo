@@ -941,13 +941,10 @@ class _QuickSettingsTilesSection extends ConsumerWidget {
     final rotationLock = ref.watch(rotationLockProvider);
     final recording = ref.watch(screenRecordingProvider);
     final presentation = ref.watch(referenceShellPresentationProvider);
-    final singleOutput =
-        (ref
-                .watch(sceneDisplayLayoutProvider(ShellPart.of(context)))
-                ?.outputs
-                .length ??
-            0) <=
-        1;
+    final offersSwitch = offersPresentationSwitch(
+      desktopForced: ref.watch(desktopForcedProvider),
+      layout: ref.watch(sceneDisplayLayoutProvider(ShellPart.of(context))),
+    );
     // The shoulder triggers touch in the app in front: its spots are
     // placed over it.
     final triggerApp = ref.watch(phoneTriggersAvailableProvider)
@@ -983,7 +980,7 @@ class _QuickSettingsTilesSection extends ConsumerWidget {
           busy: recording.busy,
           onTap: () => ref.read(screenRecordingProvider.notifier).toggle(),
         ),
-      if (singleOutput)
+      if (offersSwitch)
         QuickTile(
           icon: Icons.desktop_windows_rounded,
           title: l10n.shellPresentationDesktop,
