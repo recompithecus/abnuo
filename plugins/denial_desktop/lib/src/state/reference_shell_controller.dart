@@ -19,7 +19,6 @@ import 'over_lock_window.dart';
 import 'phone_desk.dart';
 import 'phone_desk_input.dart';
 import 'reference_shell_metrics.dart';
-import 'reference_shell_presentation.dart';
 import 'reference_shell_profile.dart';
 import 'reference_input_layout_coordinator.dart';
 
@@ -152,7 +151,7 @@ class ReferenceShellController extends Notifier<ReferenceShellState>
   /// as a desktop keeps its windows side by side, so nothing is minimized
   /// there.
   void _minimizeLeftApp(int? previous, ReferenceShellState next) {
-    if (ref.read(referenceShellPresentationProvider) !=
+    if (ref.read(effectiveShellPresentationProvider) !=
         ReferenceShellProfile.mobile) {
       return;
     }

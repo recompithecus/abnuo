@@ -420,14 +420,16 @@ class _DashboardHeader extends ConsumerWidget {
     );
     final l10n = context.l10n;
     final presentation = ref.watch(referenceShellPresentationProvider);
-    final singleOutput =
-        (ref.watch(deskDisplayLayoutProvider)?.outputs.length ?? 0) <= 1;
+    final offersSwitch = offersPresentationSwitch(
+      desktopForced: ref.watch(desktopForcedProvider),
+      layout: ref.watch(deskDisplayLayoutProvider),
+    );
 
     return Row(
       children: [
         const Expanded(child: _DashboardProfile()),
         const SizedBox(width: 12),
-        if (singleOutput) ...[
+        if (offersSwitch) ...[
           DashboardIconButton(
             semanticLabel: l10n.shellPresentationMobile,
             icon: Icons.smartphone_rounded,

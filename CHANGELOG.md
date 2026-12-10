@@ -350,6 +350,12 @@ section as it stood at their tag.
 
 ### Fixed
 
+- A phone whose built-in panel is dark beside a monitor, because
+  `disabled=` turns it off or its lid is closed, shows the desktop shell on
+  the monitor; the monitor showed the phone's layout. The Desktop view tile
+  in Quick Settings and the Dashboard's Mobile view button hide there,
+  since they could change nothing. A single display on a machine without a
+  built-in panel, such as a virtual machine, keeps the view you chose.
 - On an NVIDIA GPU composing with GLES, windows of apps that render on
   another GPU draw again instead of staying empty: NVIDIA imports their
   linear buffers only as external textures, which Denial now samples as such
